@@ -1,0 +1,335 @@
+{
+  "name": "Steuerscan Email → Notion",
+  "nodes": [
+    {
+      "parameters": {
+        "postProcessAction": "nothing",
+        "downloadAttachments": true,
+        "options": {
+          "customEmailConfig": "=[  [\"SINCE\", \"{{$now.minus({days: 50}).toFormat('dd-MMM-yyyy')}}\"],  [    \"OR\",    [\"SUBJECT\", \"rechnung\"],    [      \"OR\",      [\"SUBJECT\", \"bestellung\"],      [        \"OR\",        [\"SUBJECT\", \"invoice\"],        [\"SUBJECT\", \"order\"]      ]    ]  ]]",
+          "trackLastMessageId": false
+        }
+      },
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2.1,
+      "position": [
+        -256,
+        96
+      ],
+      "id": "96d1a1c1-46cc-4f12-8846-a073fb36384e",
+      "name": "Read Emails from INBOX",
+      "credentials": {
+        "imap": {
+          "id": "",
+          "name": "IMAP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "fe4b69cd-b417-42de-b2ed-3e08caa64350",
+              "leftValue": "={{$binary.attachment_0}}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "exists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "d472d551-filetype-check",
+              "leftValue": "={{ $binary.attachment_0.mimeType }}",
+              "rightValue": "application/pdf|image/jpeg|image/png|image/heic|image/heif",
+              "operator": {
+                "type": "string",
+                "operation": "regex",
+                "name": "filter.operator.regex"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -32,
+        192
+      ],
+      "id": "eac00348-57e4-414c-b913-363fe4bd8922",
+      "name": "Check Attachment 0"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "att1-exists-check",
+              "leftValue": "={{$binary.attachment_1}}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "exists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "att1-filetype-check",
+              "leftValue": "={{ $binary.attachment_1.mimeType }}",
+              "rightValue": "application/pdf|image/jpeg|image/png|image/heic|image/heif",
+              "operator": {
+                "type": "string",
+                "operation": "regex",
+                "name": "filter.operator.regex"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -32,
+        0
+      ],
+      "id": "2bde01a7-0ab1-4b3d-94eb-a2fff0f40069",
+      "name": "Check Attachment 1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.steuerscan.de/api/v1/process",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "attachment_0"
+            },
+            {
+              "name": "job_description",
+              "value": "Software Developer"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        192,
+        192
+      ],
+      "id": "896144d6-2c5b-4ac6-8cbb-cb05f8cb7cde",
+      "name": "Steuerscan Attachment 0",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Steuerscan API Key"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.steuerscan.de/api/v1/process",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "attachment_1"
+            },
+            {
+              "name": "job_description",
+              "value": "Software Developer"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        192,
+        0
+      ],
+      "id": "6a2b1813-f5ac-4df1-a967-10762910ca28",
+      "name": "Steuerscan Attachment 1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Steuerscan API Key"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "databaseId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": ""
+        },
+        "title": "=",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "message-id|rich_text",
+              "textContent": "={{ $('Read Emails from INBOX').item.json.metadata['message-id'] }}"
+            },
+            {
+              "key": "Versender|title",
+              "title": "={{ $('Read Emails from INBOX').item.json.from }}"
+            },
+            {
+              "key": "E-Mail-Datum|date",
+              "date": "={{ $('Read Emails from INBOX').item.json.date }}"
+            },
+            {
+              "key": "absetzbar|select",
+              "selectValue": "={{ $json.results.absetzbar ? \"absetzbar\": \"nicht absetzbar\" }}"
+            },
+            {
+              "key": "Begründung|rich_text",
+              "textContent": "={{ $json.results.grund }}"
+            },
+            {
+              "key": "Analysedatum|date",
+              "date": "={{$now.toISO()}}"
+            },
+            {
+              "key": "Kategorie|rich_text",
+              "textContent": "={{ $json.results.kategorie != null ? $json.results.kategorie : \"unbekannt\" }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        416,
+        96
+      ],
+      "id": "dfa4c25c-029d-4829-b5af-2aeb265d5218",
+      "name": "Save in Notion",
+      "credentials": {
+        "notionApi": {
+          "id": "",
+          "name": "Notion account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Read Emails from INBOX": {
+      "main": [
+        [
+          {
+            "node": "Check Attachment 0",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Check Attachment 1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Attachment 0": {
+      "main": [
+        [
+          {
+            "node": "Steuerscan Attachment 0",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Attachment 1": {
+      "main": [
+        [
+          {
+            "node": "Steuerscan Attachment 1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Steuerscan Attachment 0": {
+      "main": [
+        [
+          {
+            "node": "Save in Notion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Steuerscan Attachment 1": {
+      "main": [
+        [
+          {
+            "node": "Save in Notion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save in Notion": {
+      "main": [
+        [],
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {},
+  "tags": []
+}
